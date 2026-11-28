@@ -198,5 +198,15 @@
   "official": true,
   "description": "Give iSekur a file and it goes to a file host, and a box asks what to do with the link: send it to the tab, copy it, or send it to another channel. Drag a file onto the webchat (the page shows what letting go does), paste a screenshot, tap the paperclip on a phone, drop a file on the terminal or /upload it",
   "sha256": "aabe56e5c45a3efe0a1f707c31e647ee96fb1a105c839e741d051858a965e8d5"
+ },
+ {
+  "name": "slap",
+  "version": "1.0",
+  "api": 9,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "/slap nick... with the classic large trout, a random fish, or slappers of your own, after Slapper for HexChat: several targets, random picks, extras and counts. Slap back, off by default, can't loop",
+  "sha256": "45b36740e5be4d9aa1da5500d60eb5d35391b48c8cc2852b80d65178e26b7ee5"
  }
 ]
