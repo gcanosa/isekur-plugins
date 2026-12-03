@@ -1,9 +1,9 @@
--- version: 1.0
+-- version: 1.1
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- nickcolors.lua: nicks in the colors the chat gives them: the nicks said inside a message, and/or the user list.
 -- On your screens only: nothing is sent in color and the logs keep the plain text. Your own nick is the theme's own
--- color for you (/set own_nick_color).
+-- color for you (/set own_nick_color), except where you are the highlight: there your nick takes the highlight's color.
 isekur.setting("where", "both", "g", "where the nicks get their colors: in what people say, in the user list, or both", {"both", "chat", "userlist"})
 isekur.setting("min", 3, "g", "nicks shorter than this many letters stay plain in a message, or every 'al' and 'jo' would be a name")
 
@@ -26,8 +26,9 @@ local function paint(e)
     local from, to = text:sub(1, s - 1):find("[^%s]*$"), text:find("%s", f + 1) or #text + 1
     local plain = text:sub(from, to - 1):find("://", 1, true) or before:find("^[#&/.]") or after:find("^%.%w") or #word < min
     if not plain then
-      local who = chan and isekur.rank(e.srv, e.target, word) ~= nil
-        or not chan and (word:lower() == e.target:lower() or (me and word:lower() == me:lower()))
+      local mine = me and word:lower() == me:lower()
+      local who = not (mine and e.hilight)  -- you set this line off: your nick in the highlight's color, not yours
+        and (chan and isekur.rank(e.srv, e.target, word) ~= nil or not chan and (word:lower() == e.target:lower() or mine))
       local c = who and isekur.nick_color(e.srv, word)
       if c then
         out[#out + 1] = text:sub(last, s - 1) .. string.format("\4%06x", c) .. word .. "\4"
