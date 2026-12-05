@@ -1,4 +1,4 @@
--- version: 1.4
+-- version: 1.5
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- dropzone: give iSekur a file and it goes to a file host, and you pick what happens to the link. Drag it onto the webchat (the page shows
@@ -8,12 +8,12 @@
 -- sharing) and takes an optional message that goes before the link. litterbox first (no account, the link goes away after `expire`), uguu when litterbox says no (file hosts often refuse
 -- a server's address, and the file leaves from the machine iSekur runs on). Or `self`: no third party, iSekur keeps the file and its webchat
 -- serves it until the link expires (the webchat must be on and reachable from outside: self_url). The link is public: whoever has it can open the file.
-isekur.setting("service", "litterbox uguu", "g", "hosts in order, the next when one says no: self (iSekur serves it), litterbox, uguu, catbox, imgur (needs imgur_id) or an https:// address")
+isekur.setting("service", "litterbox uguu", "g", "hosts in order, the next if one says no: self (iSekur serves it), litterbox, uguu, catbox, imgur or an https:// address")
 isekur.setting("expire", "72h", "g", "litterbox: how long the link lasts", {"1h", "12h", "24h", "72h"})
 isekur.setting("action", "ask", "c", "after a drop: ask what to do, send the link to the tab, or only copy it", {"ask", "send", "copy"})
 isekur.setting("imgur_id", "", "g", "imgur: your own Client-ID (imgur.com/account/settings/apps)")
 isekur.setting("field", "file", "g", "your own address: the name of the form field the file goes in")
-isekur.setting("self_url", "", "g", "self: the webchat's public address, as others reach it (https://chat.example.org); empty: where your browser last opened it")
+isekur.setting("self_url", "", "g", "self: the webchat's public address (https://chat.example.org); empty: where your browser last opened it")
 isekur.setting("self_max", "100MB", "g", "self: the biggest file it shares (KB, MB or GB; 1GB at most)")
 isekur.setting("self_expire", "24h", "g", "self: how long a link lasts, then the file is deleted", {"1h", "12h", "24h", "72h", "7d"})
 isekur.setting("self_block", "exe scr com pif bat cmd msi vbs ps1 jar apk", "g", "self: extensions it never shares, space-separated (empty: any file)")
