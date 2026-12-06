@@ -208,5 +208,15 @@
   "official": true,
   "description": "/slap nick... with the classic large trout, a random fish, or slappers of your own, after Slapper for HexChat: several targets, random picks, extras and counts. Slap back, off by default, can't loop",
   "sha256": "45b36740e5be4d9aa1da5500d60eb5d35391b48c8cc2852b80d65178e26b7ee5"
+ },
+ {
+  "name": "sysinfo",
+  "version": "1.0",
+  "api": 19,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "/sysinfo shows this machine on one line: host, system, CPU, uptime, load, memory, disk and battery; pick the parts you want, or send the line to the channel you're in",
+  "sha256": "6ad94545d51493c2b09312dfdd5861b3e5446eecff06b80dd5665de11b2a79bc"
  }
 ]
