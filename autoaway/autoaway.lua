@@ -1,10 +1,11 @@
--- version: 1.5
+-- version: 1.6
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- autoaway: away when nobody is attached (no terminal, webchat or BNC client) or after `idle`
 -- minutes without typing, whichever comes first; back when you return. A manual /away is left alone.
--- With idle = 0 only the nobody-attached rule counts, and at once (--daemon with no browser open).
-isekur.setting("idle", 0, "n", "minutes without typing, or with nothing attached; 0: away as soon as nothing is attached")
+-- With idle = 0 only the nobody-attached rule counts, after `grace` seconds (--daemon with no browser open).
+isekur.setting("idle", 0, "n", "minutes without typing, or with nothing attached; 0: only nothing attached, after grace")
+isekur.setting("grace", 0, "n", "with idle 0: seconds with nothing attached before away (0: at once)")
 isekur.setting("message", "Not here right now", "n", "the away message others see")
 isekur.setting("announce_away", false, "c", "say \"/me is away: <message>\" in your channels (many dislike it)")
 isekur.setting("announce_back", false, "c", "say \"/me is back\" in your channels when you return")
@@ -24,7 +25,7 @@ isekur.on("tick", function()
   for _, srv in ipairs(isekur.servers()) do
     live[srv] = true
     local idle = isekur.opt("idle", srv)
-    local limit = idle * 60  -- the same minutes for both rules; at once when idle is 0
+    local limit = idle > 0 and idle * 60 or isekur.opt("grace", srv)  -- the same minutes for both rules; grace seconds when idle is 0
     local want = isekur.opt("enabled", srv) and ((nobody and gone >= limit) or (idle > 0 and isekur.idle() >= idle * 60))
     if want and not isekur.away(srv) and not mine[srv] then
       mine[srv] = true
