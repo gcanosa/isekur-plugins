@@ -1,4 +1,4 @@
--- version: 1.1
+-- version: 1.2
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- twilight: warms the colors after dark, like f.lux or Night Shift, in the terminal and the webchat and whatever the theme. Night is
@@ -70,6 +70,7 @@ local function place()
     if math.abs(la) <= 90 and math.abs(lo) <= 180 then return la, lo, ("%.2f, %.2f"):format(la, lo) end
     return
   end
+  if loc:match("^[%d%s.,+-]+$") then return end  -- numbers that aren't a place on the map
   if S.geo and S.geo.q == loc:lower() then return S.geo.lat, S.geo.lon, S.geo.label end
   return nil, nil, nil, loc
 end
@@ -92,8 +93,9 @@ end
 local function enc(s) return (s:gsub("[^%w%-_.~]", function(c) return ("%%%02X"):format(c:byte()) end)) end
 
 local function geocode(loc)
-  if S.geo_busy or (S.geo_retry and isekur.time() < S.geo_retry) then return end
-  local name, cc = loc:match("^(.-)%s*,%s*(%a%a)$")  -- "Springfield, US": the country narrows it
+  if S.geo_busy or (S.geo_retry and S.geo_bad == loc and isekur.time() < S.geo_retry) then return end  -- another city doesn't wait for the last one's retry
+  local name, cc = loc:match("^(.-)%s*,%s*(%a%a)$")  -- "Springfield, US" or "Springfield US": the country narrows it
+  if not name then name, cc = loc:match("^(.-)%s+(%u%u)$") end
   local url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" .. enc(name or loc) .. (cc and "&countryCode=" .. cc:upper() or "")
   S.geo_busy = true
   local ok = isekur.http(url, function(r)
@@ -106,7 +108,7 @@ local function geocode(loc)
       S.force = true
       note("location: " .. S.geo.label .. " (" .. ("%.2f, %.2f"):format(la, lo) .. ")")
     else
-      S.geo_retry = isekur.time() + 600
+      S.geo_retry, S.geo_bad = isekur.time() + 600, loc
       hint_once("geo" .. loc, r.status == 200 and ("no place called " .. loc .. ": try a bigger city, or latitude,longitude") or "can't reach the location service (open-meteo.com): trying again in 10 minutes")
     end
   end)
@@ -118,6 +120,18 @@ local function sun_set(key, off, rises, sets, at)
   for v in rises:gmatch("[^,]+") do local n = tonumber(v); if n then ev[#ev + 1] = {t = n, night = false} end end
   for v in sets:gmatch("[^,]+") do local n = tonumber(v); if n then ev[#ev + 1] = {t = n, night = true} end end
   table.sort(ev, function(a, b) return a.t < b.t end)
+  -- near the poles a day without sun has its sunrise and sunset at the same second, and one without night ends where the next begins:
+  -- neither is a change. What is left of a range with no real one is its two ends (the midnight sun) or nothing (the polar night)
+  local real, i = {}, 1
+  while i <= #ev do
+    if ev[i + 1] and ev[i].t == ev[i + 1].t and ev[i].night ~= ev[i + 1].night then i = i + 2
+    else real[#real + 1] = ev[i]; i = i + 1 end
+  end
+  S.polar = nil
+  if #ev > 2 and #real == 0 then S.polar = {{t = ev[1].t, night = true}}
+  elseif #ev > 2 and #real == 2 and not real[1].night and real[2].t - real[1].t > 2 * 86400 then S.polar = {{t = real[1].t - 86400, night = false}} end
+  S.polar_end = ev[#ev] and ev[#ev].t + 86400
+  ev = real
   S.ev, S.sun_key, S.off, S.sun_at = ev, key, off, at or isekur.time()
   if not at then isekur.store_set("sun", table.concat({key, S.sun_at, off, rises, sets}, "|")) end
 end
@@ -125,7 +139,7 @@ end
 local function sun_fetch(la, lo)
   local t, key = isekur.time(), key_of(la, lo)
   if S.sun_key == key and t - (S.sun_at or 0) < 6 * 3600 then return end
-  if S.sun_busy or (S.sun_retry and t < S.sun_retry) then return end
+  if S.sun_busy or (S.sun_retry and S.sun_bad == key and t < S.sun_retry) then return end
   S.sun_busy = true
   local url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&daily=sunrise,sunset&timezone=auto&past_days=1&forecast_days=3&timeformat=unixtime"):format(la, lo)
   local ok = isekur.http(url, function(r)
@@ -136,7 +150,7 @@ local function sun_fetch(la, lo)
       sun_set(key, off, rises, sets)
       S.force = true
     else
-      S.sun_retry = isekur.time() + 600
+      S.sun_retry, S.sun_bad = isekur.time() + 600, key
       hint_once("sun", "can't get the sun's times (open-meteo.com): using the hours " .. isekur.opt("start") .. "-" .. isekur.opt("end") .. " meanwhile")
     end
   end)
@@ -147,7 +161,10 @@ end
 -- the sunrises and sunsets (or the schedule's start and end) around t: {t, night = true from then on}
 local function events(t)
   local la, lo = place()
-  if isekur.opt("mode") == "sun" and la and S.ev and #S.ev > 1 and S.sun_key == key_of(la, lo) and t >= S.ev[1].t and t < S.ev[#S.ev].t then return S.ev end
+  if isekur.opt("mode") == "sun" and la and S.ev and S.sun_key == key_of(la, lo) then
+    if S.polar then if t < S.polar_end then return S.polar end
+    elseif #S.ev > 1 and t >= S.ev[1].t and t < S.ev[#S.ev].t then return S.ev end
+  end
   local a, b = mins(isekur.opt("start")) or 21 * 60, mins(isekur.opt("end")) or 7 * 60
   local day0 = (t + off_at(t)) // 86400 * 86400 - off_at(t)  -- your midnight
   local ev = {}
@@ -208,6 +225,8 @@ local function update(t)
   if need then geocode(need) elseif la and isekur.opt("mode") == "sun" then sun_fetch(la, lo) end
   if isekur.opt("mode") == "sun" and not la and not need and isekur.opt("location") == "" then
     hint_once("noloc", "no location yet, so the hours " .. isekur.opt("start") .. "-" .. isekur.opt("end") .. " on this machine's clock. If iSekur runs on a server, tell it where YOU are: /twilight location <city>")
+  elseif isekur.opt("mode") == "sun" and not la and not need then
+    hint_once("badloc" .. isekur.opt("location"), isekur.opt("location") .. " isn't a latitude,longitude (52.52,13.40): using the hours " .. isekur.opt("start") .. "-" .. isekur.opt("end") .. " meanwhile")
   elseif isekur.opt("mode") == "schedule" and not la and not tonumber(isekur.opt("utc_offset")) then
     hint_once("tz", "the schedule follows this machine's clock. If iSekur runs on a server elsewhere, set where you are: /twilight location <city>")
   end
@@ -244,19 +263,20 @@ end
 
 -- ---- what it says about itself ---------------------------------------------------------------------------------------------------------------
 local function describe(t)
+  if not S.pv then target(t) end  -- a command since the last tick counts already (S.why would still say what it was before)
   local day, night = clamp(isekur.opt("day"), 1000, 6500), clamp(isekur.opt("night"), 1000, 6500)
   local K = math.floor(day + (night - day) * S.n + 0.5)
   local l1 = S.pv and "Preview: day to night and back"
     or S.why == "paused" and ("Off for %s more"):format(span(S.pause - t))
     or S.why == "darkroom" and "Darkroom: red only"
     or S.why == "manual" and ("Manual: %d K"):format(S.hold.k)
-    or S.why == "night" and ("Night: %d K%s"):format(K, dimv() > 0 and (", %d%% dimmer"):format(math.floor(dimv() * 100)) or "")
+    or S.why == "night" and ("Night: %d K%s"):format(K, dimv() > 0 and (", %d%% dimmer"):format(math.floor(dimv() * 100 + 0.5)) or "")
     or S.why == "ramp" and ("Changing: %d K"):format(K) or "Day: no tint"
   local la, lo, label = place()
   local mode = isekur.opt("mode")
   local l2 = mode == "always" and "Always night"
     or mode == "sun" and la and ("Sun at %s"):format(label)
-    or ("Hours %s-%s, the clock of %s"):format(isekur.opt("start"), isekur.opt("end"), la and label or tonumber(isekur.opt("utc_offset")) and "UTC+" .. isekur.opt("utc_offset") or "this machine")
+    or ("Hours %s-%s, the clock of %s"):format(isekur.opt("start"), isekur.opt("end"), la and label or tonumber(isekur.opt("utc_offset")) and "UTC" .. isekur.opt("utc_offset"):gsub("^%s*(%d)", "+%1") or "this machine")
   local l3 = "No change coming"
   if mode ~= "always" then
     for _, e in ipairs(events(t)) do
@@ -303,7 +323,7 @@ isekur.command("twilight", "[status | preview [seconds] | <kelvin> | darkroom | 
     S.said = {}
     say("location: " .. rest)
   elseif tonumber(a) then
-    S.hold, S.pause, S.big = {k = clamp(tonumber(a), 1000, 6500)}, nil, true
+    S.hold, S.pause, S.big = {k = math.floor(clamp(tonumber(a), 1000, 6500))}, nil, true
   else return "Usage: /twilight [status | preview [seconds] | <kelvin> | darkroom | off [minutes] | auto | location <city | lat,lon>]" end
 end)
 

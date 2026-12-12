@@ -21,13 +21,13 @@
  },
  {
   "name": "preview",
-  "version": "1.4",
+  "version": "1.5",
   "api": 2,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A preview under links people post: in the webchat the page's title, description and picture, the picture itself for image links and a player for audio and video links; in the terminal the title and description as text",
-  "sha256": "7d1d4e4cc8b7a737a36274e381991bb7fa2e2ef6a16f3878ef67d74aa8758f14"
+  "sha256": "76271c37480c5e0f828de0addf986404da9eed813fa013d4c74dca2c8f5d5fce"
  },
  {
   "name": "seen",
@@ -181,23 +181,23 @@
  },
  {
   "name": "twilight",
-  "version": "1.1",
+  "version": "1.2",
   "api": 15,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Warms the colors after dark, like f.lux or Night Shift, in the terminal and the webchat and whatever the theme. Night is sunset to sunrise where you are (a city or coordinates, so iSekur on a server in another country still follows your sun) or hours you pick. It changes over minutes, switching it on or off takes a minute too, and a preview sweeps day to night and back. A window with a sun and a moon, /twilight preview, a manual temperature, a red-only darkroom",
-  "sha256": "01a800dd4a067044e7fba04a380fdc9e4bbebf588bbd1499e24c57b1bdc292af"
+  "sha256": "d1c9095420dd00ca38424a674f929258197ed36fcfd9125a1baefe373482b802"
  },
  {
   "name": "dropzone",
-  "version": "1.5",
+  "version": "1.6",
   "api": 16,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Give iSekur a file and it goes to a file host, and a box asks what to do with the link: send it to the tab, copy it, or send it to another channel. Drag a file onto the webchat (the page shows what letting go does), paste a screenshot, tap the paperclip on a phone, drop a file on the terminal or /upload it. Or service self: no third party, the webchat serves the file until the link expires",
-  "sha256": "e446fa9999d4f9e72fd240118e2b30c3a4f92f1444db727cba599e6292cf46b3"
+  "sha256": "6a9d9d65e193ba23da6c9f3ed47cd1515c08e0e43ba7f468e0f5d31a85f5002a"
  },
  {
   "name": "slap",

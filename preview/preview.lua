@@ -1,4 +1,4 @@
--- version: 1.4
+-- version: 1.5
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- preview: in the webchat, a small preview under links people post. A card with the page's title, description and
@@ -33,7 +33,8 @@ end
 -- https://www.x.org, and http:// ones are fetched (and shown) over https, which nearly every site has. The second
 -- list says which were http://: those are tried as posted when https fails (a site on a port without TLS)
 local function urls(text)
-  text = text:gsub("\3%d%d?,%d%d?", ""):gsub("\3%d%d?", ""):gsub("[\2\3\15\22\29\30\31]", "")
+  text = text:gsub("\3%d%d?,%d%d?", ""):gsub("\3%d%d?", ""):gsub("\4%x%x%x%x%x%x,%x%x%x%x%x%x", ""):gsub("\4%x%x%x%x%x%x", "")
+             :gsub("[\2\3\4\15\17\22\29\30\31]", "")
   local out, seen, plain = {}, {}, {}
   for word in text:gmatch("[^%s<>\"]+") do
     local u, was = word:gsub("^[%(%['`]+", ""), false
@@ -50,7 +51,8 @@ local function urls(text)
   return out, plain
 end
 
-local function ext(url) return (url:match("^[^?#]*%.(%w+)$") or url:match("^[^?#]*%.(%w+)[?#]") or ""):lower() end
+-- the extension of the path (example.mov alone is a site, not a video)
+local function ext(url) return (url:match("^%a+://[^/?#]+/([^?#]*)") or ""):lower():match("%.(%w+)$") or "" end
 
 local ENT = {amp = "&", lt = "<", gt = ">", quot = '"', apos = "'", nbsp = " ", ndash = "–", mdash = "—", hellip = "…",
              lsquo = "‘", rsquo = "’", ldquo = "“", rdquo = "”", middot = "·", copy = "©", reg = "®", trade = "™"}
@@ -64,7 +66,11 @@ local function clean(s, max)  -- one line of text, cut at max characters
   if not s then return nil end
   s = decode(s):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
   if s == "" then return nil end
-  if utf8.len(s) and utf8.len(s) > max then s = s:sub(1, utf8.offset(s, max) - 1):gsub("%s*%S*$", "") .. "…" end
+  if utf8.len(s) and utf8.len(s) > max then 
+    s = s:sub(1, utf8.offset(s, max) - 1)
+    local word = s:match("^(.*%S)%s+%S*$")  -- at a word's end, unless that loses much (Chinese and Japanese have no spaces)
+    s = (word and #word > #s * 0.7 and word or s) .. "…"
+  end
   return s
 end
 
@@ -79,7 +85,9 @@ local function absolute(u, page)
   u = decode(u)
   if u:match("^//") then u = "https:" .. u
   elseif u:match("^/") then u = page:match("^(https?://[^/?#]+)") .. u
-  elseif not u:match("^%a+://") then u = page:match("^([^?#]*/)") .. u end
+  elseif not u:match("^%a[%w+.-]*:") then  -- a data: picture isn't a relative one
+    u = (page:match("^(%a+://[^/?#]+/[^?#]*/)") or page:match("^(%a+://[^/?#]+)") .. "/") .. u
+  end
   return u:match("^https://") and u or nil
 end
 
@@ -87,7 +95,10 @@ end
 local function card(html, url)
   local head = html:sub(1, (html:lower():find("</head>", 1, true) or #html))
   local m = {}
-  for tag in head:gmatch("<[Mm][Ee][Tt][Aa]%s[^>]*>") do
+  -- a > inside quotes doesn't end a tag ("Home > News"): it is hidden while the tags are cut out
+  local flat = head:gsub('=%s*"[^"<]*"', function(q) return (q:gsub(">", "\1")) end):gsub("=%s*'[^'<]*'", function(q) return (q:gsub(">", "\1")) end)
+  for cut in flat:gmatch("<[Mm][Ee][Tt][Aa]%s[^>]*>") do
+    local tag = cut:gsub("\1", ">")
     local k = (attr(tag, "property") or attr(tag, "name") or ""):lower()
     local v = attr(tag, "content")
     if k ~= "" and v and not m[k] then m[k] = v end
@@ -128,11 +139,25 @@ end
 -- YouTube's page has its tags 800 KB in: its oEmbed answer has the same in a few hundred bytes
 local function oembed(url)
   local h = host_of(url)
-  if h:match("youtube%.com$") or h == "youtu.be" then
+  if h == "youtube.com" or h:match("%.youtube%.com$") or h == "youtu.be" then
     return "https://www.youtube.com/oembed?format=json&url=" .. url:gsub("[^%w%-%._~]", function(c)
       return string.format("%%%02X", c:byte()) end)
   end
 end
+
+-- iSekur runs 4 fetches at once per plugin: the rest wait here for a free one. ponytail: 30 at most, a flood's later links get no card
+local waiting = {}
+local function fetch(url, fn)
+  local ok, why = isekur.http(url, fn)
+  if not ok and why and why:find("^busy") and #waiting < 30 then table.insert(waiting, {url, fn}) end
+end
+isekur.on("tick", function()
+  for _ = 1, math.min(#waiting, 4) do
+    local w = table.remove(waiting, 1)
+    local ok, why = isekur.http(w[1], w[2])
+    if not ok and why and why:find("^busy") then table.insert(waiting, 1, w) break end
+  end
+end)
 
 local function put(srv, target, id, em)  -- every preview carries the size it's shown at
   local size = isekur.opt("size", srv, target):lower()
@@ -155,7 +180,7 @@ isekur.on("message", function(e)
         if em then put(srv, target, e.id, em) n = n + 1 end
       elseif isekur.opt("links", srv, target) and u:match("^https://") and oembed(u) then
         n = n + 1
-        isekur.http(oembed(u), function(r)
+        fetch(oembed(u), function(r)
           local title = r.status == 200 and clean(jstr(r.body, "title"), 160)
           if not title then return end
           local img = isekur.opt("images", srv, target) and jstr(r.body, "thumbnail_url")
@@ -165,7 +190,7 @@ isekur.on("message", function(e)
       elseif isekur.opt("links", srv, target) and u:match("^https://") then
         n = n + 1
         local function got(r)  -- what the link turns out to be decides: a page's card, or a picture or player
-          if r.error and plain[u] then plain[u] = nil return isekur.http("http://" .. u:sub(9), got) end  -- no TLS there
+          if r.error and plain[u] then plain[u] = nil return fetch("http://" .. u:sub(9), got) end  -- no TLS there
           if r.error or r.status ~= 200 then return end
           local at = r.url:match("^https://") and r.url or u  -- after an http:// fetch: where it led (a short link's page)
           local t, em = r.type, nil
@@ -178,7 +203,7 @@ isekur.on("message", function(e)
           end
           if em then put(srv, target, e.id, em) end
         end
-        isekur.http(u, got)
+        fetch(u, got)
       end
     end
   end

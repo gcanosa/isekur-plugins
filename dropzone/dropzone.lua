@@ -1,4 +1,4 @@
--- version: 1.5
+-- version: 1.6
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- dropzone: give iSekur a file and it goes to a file host, and you pick what happens to the link. Drag it onto the webchat (the page shows
@@ -16,11 +16,12 @@ isekur.setting("field", "file", "g", "your own address: the name of the form fie
 isekur.setting("self_url", "", "g", "self: the webchat's public address (https://chat.example.org); empty: where your browser last opened it")
 isekur.setting("self_max", "100MB", "g", "self: the biggest file it shares (KB, MB or GB; 1GB at most)")
 isekur.setting("self_expire", "24h", "g", "self: how long a link lasts, then the file is deleted", {"1h", "12h", "24h", "72h", "7d"})
-isekur.setting("self_block", "exe scr com pif bat cmd msi vbs ps1 jar apk", "g", "self: extensions it never shares, space-separated (empty: any file)")
+isekur.setting("self_block", "exe scr com pif bat cmd msi vbs ps1 jar apk", "g", "self: extensions it never shares, space-separated (none: any file)")
 
 local MB = 1048576
 local jobs = {}      -- drop id -> {name, size, kind, type, srv, target, svc, acts, ...}
-local last_fail      -- {id, act}: what /dropzone retry sends again
+local failed = {}    -- drop id -> act: what /dropzone retry sends again
+local waiting = {}   -- {id, act}: answered while 2 uploads were running (iSekur sends 2 at once), sent when one is done
 local refused = {}   -- host -> until (isekur.time()): it said no to this machine, so it is left out for an hour (no second upload of every file)
 local SKIP = 3600
 
@@ -71,7 +72,7 @@ local function one(raw)
   elseif k:match("^https://") then
     return {name = raw:match("^https://([^/:]+)"), url = raw, field = isekur.opt("field"), fields = {}, max = 1024 * MB}
   end
-  return nil, "service is litterbox, uguu, catbox, imgur or an https:// address, not " .. raw:sub(1, 40)
+  return nil, "service is self, litterbox, uguu, catbox, imgur or an https:// address, not " .. raw:sub(1, 40)
 end
 
 -- the hosts that can take this file, in the user's order, without the ones that refused this machine lately (all of them again when every one did)
@@ -124,13 +125,13 @@ local function finish(id, act, r)
     return go(id, act)
   end
   if not url then
-    last_fail = {id = id, act = act}  -- iSekur keeps the file for half an hour
+    failed[id] = act  -- iSekur keeps the file for half an hour
     local body = (r.body or ""):gsub("%s+", " ")
     local why = r.error or ("HTTP " .. r.status .. ": " .. body:match("^ *(.-) *$"):sub(1, 100))
     return note(j, j.name .. (j.svc.self and " isn't shared (" or " didn't upload (") .. why .. "). /dropzone retry tries again" ..
                 (no and ". The file leaves from the machine iSekur runs on, and hosts often refuse a server's address: try another service (/plugin set dropzone service)" or ""))
   end
-  jobs[id], last_fail = nil, nil
+  jobs[id] = nil
   local out = (j.msg and j.msg ~= "" and j.msg .. " " or "") .. url  -- the message, if the user typed one, then the link
   if act == "send" then
     isekur.say(j.srv, j.target, out)
@@ -149,11 +150,26 @@ function go(id, act)
     local url, why = isekur.share(id, {expire = secs(s.life), url = s.base})
     return finish(id, act, url and {status = 200, body = url} or {status = 0, error = why})
   end
-  note(j, "sending " .. j.name .. " (" .. human(j.size) .. ") to " .. j.svc.host .. (j.svc.life and ", the link lasts " .. j.svc.life or "") .. "...")
+  local sending = "sending " .. j.name .. " (" .. human(j.size) .. ") to " .. j.svc.host .. (j.svc.life and ", the link lasts " .. j.svc.life or "") .. "..."
   local ok, why = isekur.upload(id, {url = s.url, field = s.kinds and s.kinds[j.kind] or s.field, fields = s.fields, headers = s.headers, type = j.type},
                                 function(r) finish(id, act, r) end)
-  if not ok then note(j, j.name .. " can't be sent: " .. why) jobs[id] = nil end
+  if ok then return note(j, sending) end
+  if why:find("^busy") then
+    if not j.told then j.told = true note(j, j.name .. " waits for the uploads before it") end
+    table.insert(waiting, {id, act})
+    return
+  end
+  note(j, j.name .. " can't be sent: " .. why)
+  jobs[id] = nil
 end
+
+isekur.on("tick", function()
+  local list = waiting
+  waiting = {}
+  for _, w in ipairs(list) do if jobs[w[1]] then go(w[1], w[2]) end end  -- still busy: go puts it back
+end)
+
+local function cancel(id) jobs[id] = nil isekur.upload(id, false) end
 
 local function ask(id)
   local j = jobs[id]
@@ -175,10 +191,22 @@ local function ask(id)
   if #j.chans > 0 then items[#items + 1], acts[#acts + 1] = "Send it to another channel...", "other" end
   items[#items + 1], acts[#acts + 1] = "Cancel", "cancel"
   j.acts, j.stage = acts, "first"
-  isekur.choose{id = id, title = "Send a file", text = text, items = items, input = "Message (optional)"}
+  local ok, why = isekur.choose{id = id, title = "Send a file", text = text, items = items, input = "Message (optional)"}
+  if not ok then note(j, j.name .. " isn't sent: " .. (why or "?")) cancel(id) end
 end
 
-local function cancel(id) jobs[id] = nil isekur.upload(id, false) end
+-- the other channels, a box at a time: it has 8 rows, so with more the last two are "More..." and "Cancel"
+local function pick(id)
+  local j = jobs[id]
+  local items, left = {}, #j.chans - j.from
+  local n = left <= 7 and left or 6
+  for i = 1, n do items[i] = j.chans[j.from + i] end
+  j.shown, j.more = n, left > n and n + 1 or nil
+  if j.more then items[#items + 1] = "More..." end
+  items[#items + 1] = "Cancel"
+  local ok, why = isekur.choose{id = id, title = "Send it to", text = {j.name}, items = items}
+  if not ok then note(j, j.name .. " isn't sent: " .. (why or "?")) cancel(id) end
+end
 
 isekur.on("drop", function(e)
   local list, why, skipped = services(e)
@@ -196,7 +224,8 @@ isekur.on("choice", function(e)
   local j = jobs[e.id]
   if not j then return end
   if j.stage == "pick" then  -- the other channel
-    local c = j.chans[e.index]
+    if j.more and e.index == j.more then j.from = j.from + j.shown return pick(e.id) end
+    local c = e.index >= 1 and e.index <= j.shown and j.chans[j.from + e.index]
     if not c then return cancel(e.id) end
     j.origin, j.target = j.target, c
     return go(e.id, "send")
@@ -204,22 +233,26 @@ isekur.on("choice", function(e)
   local a = j.acts[e.index] or "cancel"
   j.msg = e.text  -- what the user typed in the box (goes before the link)
   if a == "other" then
-    j.stage = "pick"
-    local items = {}
-    for i = 1, math.min(#j.chans, 7) do items[i] = j.chans[i] end
-    items[#items + 1] = "Cancel"
-    isekur.choose{id = e.id, title = "Send it to", text = {j.name}, items = items}
+    j.stage, j.from = "pick", 0
+    pick(e.id)
   elseif a == "send" or a == "copy" then go(e.id, a)
   else cancel(e.id) end
 end)
 
 isekur.command("dropzone", "retry", function(args)
   if args == "retry" then
-    if not (last_fail and jobs[last_fail.id]) then return "Nothing to retry" end
-    local j = jobs[last_fail.id]
-    j.svcs = services(j) or j.svcs  -- the settings as they are now: a service or self_url set since
-    j.si, j.svc = 1, j.svcs[1]  -- from the first host again
-    return go(last_fail.id, last_fail.act)
+    if not next(failed) then return "Nothing to retry" end
+    local list = failed
+    failed = {}  -- being sent again: a second retry meanwhile has nothing to do
+    for id, act in pairs(list) do
+      local j = jobs[id]
+      if j then
+        j.svcs = services(j) or j.svcs  -- the settings as they are now: a service or self_url set since
+        j.si, j.svc = 1, j.svcs[1]  -- from the first host again
+        go(id, act)
+      end
+    end
+    return
   end
   return "Usage: /dropzone retry. Drag a file onto the webchat, or /upload <file>, to send one"
 end)
