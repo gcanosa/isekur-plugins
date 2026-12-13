@@ -101,13 +101,13 @@
  },
  {
   "name": "screensaver",
-  "version": "1.2",
+  "version": "1.3",
   "api": 5,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A screensaver for the terminal and the webchat after some idle minutes: digital rain, floating particles or a quiet sky of drifting stars; with lock on, waking asks for the lock password; locking iSekur starts one behind the password box",
-  "sha256": "cab150cc283f5057786b9504e11855c8119be41276cc25d34233025fa57e12a2"
+  "sha256": "829ab44e54d81dd32532f479d394c3884d51c446bfa19e2032f70899770d87ae"
  },
  {
   "name": "autosort",
@@ -161,13 +161,13 @@
  },
  {
   "name": "radio",
-  "version": "1.4",
+  "version": "1.5",
   "api": 17,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "/radio: internet radio, audio only, in four tabs. Recommended: a hand-picked list (YouTube's live channels, SomaFM, Radio Paradise...). Browse and Search: about 50,000 stations from the Radio Browser community directory by country, genre, language, top voted and trending, or by name. Mine: your own, kept with Add. A window with a cassette, tabs, a favorite star and mute; a station that doesn't play is skipped with the reason. The webchat plays it, on a phone too with the screen locked; the terminal plays it in the background. https stations play straight in your browser; http ones need ffmpeg on the machine iSekur runs on (and YouTube ones yt-dlp too), and a station that can't play on your setup says so in its row",
-  "sha256": "59c7691ae9ec17f4d12fc56c018b760e71fa51127f1e2cfd57837db446e3f824"
+  "sha256": "8a7ae9c8d6ca81f8ee70bc3e4f950baf70377574dd5f05bba0d4ca4b7ad8f8a0"
  },
  {
   "name": "eventshidemgr",

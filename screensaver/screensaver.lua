@@ -1,4 +1,4 @@
--- version: 1.2
+-- version: 1.3
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- screensaver: after `idle` minutes without a key, click or mouse move, the terminal and the webchat
@@ -119,9 +119,12 @@ savers.stars = {
 local NAMES = {"matrix", "particles", "stars"}
 local FPS = {matrix = 15, particles = 30, stars = 30}
 local warned = false
+local last  -- the saver shown before: random picks another
 
 local function start(name)
-  if name == "random" or not savers[name] then name = NAMES[rnd(#NAMES)] end
+  if name == "random" or not savers[name] then
+    repeat name = NAMES[rnd(#NAMES)] until name ~= last
+  end
   local saver, st = savers[name], {}  -- st[ui]: the terminal and the webchat each at their own size
   local on = isekur.screen(function(e)
     local s, t = st[e.ui], e.t / 1000
@@ -134,6 +137,7 @@ local function start(name)
     saver.draw(s.data, e.w, e.h, t, dt)
   end, FPS[name])
   if not on then return false end  -- nobody at a terminal or a webchat: iSekur doesn't start one
+  last = name
   if isekur.opt("lock") and not isekur.lock() and not warned then
     warned = true
     isekur.print(nil, nil, "lock is on, but there's no lock password yet: /lock sets one", true)

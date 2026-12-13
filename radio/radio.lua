@@ -1,4 +1,4 @@
--- version: 1.4
+-- version: 1.5
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- radio.lua: /radio, internet radio in the webchat, on your phone, or on this machine: a hand-picked list (Recommended), the Radio Browser
@@ -25,7 +25,12 @@ isekur.setting("refresh", 24, "g", "hours between recommended list updates (0: n
 isekur.setting("directory", "https://de1.api.radio-browser.info", "g",
                "the station directory Browse and Search use (radio-browser.info: searches and the stations you play are known to it; off: no directory)")
 
-local function youtube(url) return url:match("^https?://[^/]*youtu") ~= nil end
+local function lower(s) return (s:gsub("[A-Z]", function(c) return string.char(c:byte() + 32) end)) end  -- ASCII only: the C library's breaks UTF-8 text on some systems
+local function youtube(url)  -- the hosts iSekur gives to yt-dlp, not any name with "youtu" in it
+  local h = lower(url:match("^https?://([^/?#:]+)") or "")
+  return h == "youtu.be" or h == "youtube.com" or h:match("%.youtube%.com$") ~= nil
+end
+local function is_off(v) v = lower(v); return v == "" or v == "off" or v == "none" or v == "no" end  -- a setting can't be empty (that is its default): off is the switch
 
 -- name, address. A YouTube channel's /live is always its current live (a video's own address changes when it restarts)
 local BUILTIN = {
@@ -93,7 +98,8 @@ local function summary(old, new)
   return table.concat(parts, ", ")
 end
 
-local function recs() return #remote >= MIN_LIST and remote or builtin() end
+local function fetched() return #remote >= MIN_LIST and not is_off(isekur.opt("stations")) end  -- off: the built-in list, also when one was fetched before
+local function recs() return fetched() and remote or builtin() end
 
 -- Mine: the stations you added (/radio add) or kept from the directory (Add): the store holds one "name<TAB>address<TAB>id<TAB>sub" per line
 local MAX_MINE = 300
@@ -172,7 +178,7 @@ local function ago(t)
 end
 local function list_note()  -- where the recommended list is from, for the window and /radio list
   local at = tonumber(isekur.store_get("list_at"))
-  if #remote >= MIN_LIST and at then return "list updated " .. ago(at) end
+  if fetched() and at then return "list updated " .. ago(at) end
   return "built-in list"
 end
 
@@ -216,7 +222,6 @@ end
 
 -- ---- the directory (radio-browser.info) ---------------------------------------------------------------------------------------
 local HDR = {headers = {["User-Agent"] = "iSekur-radio/1.1", Accept = "application/json"}}
-local function is_off(v) v = v:lower(); return v == "" or v == "off" or v == "none" or v == "no" end  -- a setting can't be empty (that is its default): off is the switch
 local function dir_base()
   local b = isekur.opt("directory"):gsub("/+$", "")
   return not is_off(b) and b or nil
@@ -232,7 +237,7 @@ local function api(path, fn)
   local ok, why = isekur.http(base .. "/json/" .. path, function(r)
     if r.status ~= 200 then return fn(nil, r.error or ("HTTP " .. r.status)) end
     local d, e = isekur.json_decode(r.body)
-    if d == nil then return fn(nil, "an answer that isn't a list (" .. tostring(e) .. ")") end
+    if type(d) ~= "table" then return fn(nil, "an answer that isn't a list (" .. tostring(e) .. ")") end
     fn(d)
   end, nil, HDR)
   if not ok then fn(nil, why) end
@@ -304,11 +309,12 @@ local function load(v)  -- the first page of a list of stations, the next one, o
     else
       v.rows = v.first and {v.first} or {}
       for _, r in ipairs(d) do
+        r = type(r) == "table" and r or {}
         local n = tonumber(r.stationcount) or 0
         local name = clean(r.name):gsub("^The ", "")
         local key, label = clean(r.name), name
         if v.kind == "countries" then key = clean(r.iso_3166_1)
-        elseif v.kind == "langs" then label = name:sub(1, 1):upper() .. name:sub(2) end
+        elseif v.kind == "langs" then label = name:gsub("^[a-z]", string.upper) end
         local keep = n >= (v.kind == "tags" and 10 or 1) and label ~= "" and key ~= "" and not (v.kind == "tags" and (#label < 2 or label:match("^[%d%p%s]+$")))
         if keep and #v.rows < 280 then
           v.rows[#v.rows + 1] = {name = label, sub = kilo(n) .. (n == 1 and " station" or " stations"), go = function() v.onpick(label, key) end}
@@ -455,17 +461,19 @@ local function start_radio(s, url, relay)  -- the radio on url (relay: through t
   -- YouTube, http ones (a page on https can't play them), the terminal's speakers and a station the browser couldn't play go through this machine
   local direct = not relay and isekur.opt("source") == "direct" and st.web and not host and url:match("^https://") ~= nil and not youtube(url)
   local ok, why = isekur.radio(url, {name = s.name, host = host, direct = direct, volume = vol()})
-  now_st, now_url, now_direct = s, url, direct and ok
-  if not ok then return false, why end
+  if not ok then return false, why end  -- what played before may still be on: now_st stays its
+  now_st, now_url, now_direct = s, url, direct
   if o == "web" and not st.web then tell("No webchat is open: open it to hear " .. s.name, true) end
   return true
 end
 
 local begin_play
 -- it didn't start (or never gave sound): inside a list the next station is tried, saying why this one wasn't (a few times: a list of dead ones isn't walked to its end)
-local function failed(s, why)
+-- (unstarted: it was refused before anything ran, so the radio may still be on the station before it, and now_* are that one's)
+local function failed(s, why, unstarted)
+  if chain then chain.since = nil end  -- the next one gets its own 20 seconds
   why = why:gsub("^%[[^%]]*%] *", "")  -- ffmpeg's "[tls @ 0x7f...]" tells the reader nothing
-  if now_direct and now_url then  -- the browser couldn't play it (HLS, a codec, a network that blocks it): ffmpeg here may, so that first
+  if now_direct and now_url and not unstarted then  -- the browser couldn't play it (HLS, a codec, a network that blocks it): ffmpeg here may, so that first
     now_direct = false
     tell(s.name .. ": " .. why .. ". Trying it through this machine", true)
     local ok, why2 = start_radio(s, now_url, true)
@@ -501,9 +509,9 @@ function begin_play(s)
     if mine_gen ~= playgen then return end
     pending = nil
     local miss = lacks(url)
-    if miss then now_st = s; failed(s, miss); refresh(); return end
+    if miss then failed(s, miss, true); refresh(); return end
     local ok, why = start_radio(s, url)
-    if not ok then failed(s, why) end
+    if not ok then failed(s, why, true) end
     refresh()
   end
   local base = s.id and dir_base()
@@ -540,7 +548,10 @@ end
 
 local function random_in(list)
   local idx = {}
-  for i, s in ipairs(list) do if is_station(s) then idx[#idx + 1] = i end end
+  for i, s in ipairs(list) do if is_station(s) and not lacks(s.url) then idx[#idx + 1] = i end end
+  if #idx == 0 then  -- none can play here: any of them says what is missing
+    for i, s in ipairs(list) do if is_station(s) then idx[#idx + 1] = i end end
+  end
   if #idx == 0 then return end
   local last = playing_index(list)
   local n = idx[math.random(#idx)]
@@ -689,8 +700,8 @@ local function find(arg)
   local all = stations()
   local n = tonumber(arg)
   if n and all[n] then return n end
-  arg = arg:lower()
-  for i, s in ipairs(all) do if s.name:lower():find(arg, 1, true) then return i end end
+  arg = lower(arg)
+  for i, s in ipairs(all) do if lower(s.name):find(arg, 1, true) then return i end end
 end
 
 -- the recommended list: fetched from `stations` when it's older than `refresh` hours (and again after 10 minutes if that failed),
@@ -714,6 +725,7 @@ local function fetch(say)
     local what = summary(recs(), list)
     isekur.store_set("list", r.body)
     isekur.store_set("list_at", tostring(isekur.time()))
+    isekur.store_set("list_src", url)  -- another address in the setting: fetched at once, not when this one gets old
     isekur.store_set("list_diff", what ~= "" and what or nil)
     remote = list
     -- a few words, never the list: typed by you (/radio refresh) it answers in your tab; on its own it speaks up in the console, and only when something changed
@@ -726,10 +738,11 @@ local function fetch(say)
   if not ok then fetching = false; return say and ("Station list: " .. tostring(why)) or nil end
 end
 local function due()
+  local src = isekur.store_get("list_src")
   local hours = tonumber(isekur.opt("refresh")) or 24
   if hours <= 0 then return false end
   local now = isekur.time()
-  return now - (tonumber(isekur.store_get("list_at")) or 0) >= hours * 3600 and now - (tonumber(isekur.store_get("list_try")) or 0) >= 600
+  return (now - (tonumber(isekur.store_get("list_at")) or 0) >= hours * 3600 or (src ~= nil and src ~= isekur.opt("stations"))) and now - (tonumber(isekur.store_get("list_try")) or 0) >= 600
 end
 
 local USAGE = "[play [station]|stop|mute|vol [0-150|+n|-n]|fav [station|off]|random|list [text]|find <words> [country:AR tag:jazz lang:spanish min:128]|top|save|refresh|add <address> [name]|del <station>]"
@@ -788,14 +801,14 @@ isekur.command("radio", USAGE, function(args, srv, target)
   elseif sub == "list" then
     -- never the whole list in the console: a summary, or the stations that match a text (the window has them all)
     local last = isekur.store_get("list_diff")
-    local head = #stations() .. " stations (" .. #mine() .. " yours), " .. list_note() .. (last and #remote >= MIN_LIST and " (" .. last .. ")" or "")
+    local head = #stations() .. " stations (" .. #mine() .. " yours), " .. list_note() .. (last and fetched() and " (" .. last .. ")" or "")
     if rest == "" then
       tell(head .. ": /radio opens the window, /radio list <text> finds one, /radio play <name or number>, /radio find <words> searches the directory", true)
     else
       local all = stations()
-      local fav, now, q, shown_n, total = fav_index(), playing_index(all), rest:lower(), 0, 0
+      local fav, now, q, shown_n, total = fav_index(), playing_index(all), lower(rest), 0, 0
       for i, s in ipairs(all) do
-        if s.name:lower():find(q, 1, true) then
+        if lower(s.name):find(q, 1, true) then
           total = total + 1
           if shown_n < 10 then
             shown_n = shown_n + 1
@@ -816,7 +829,7 @@ isekur.command("radio", USAGE, function(args, srv, target)
       k = k and k:lower()
       if k == "country" then S.country = v:match("^%a%a$") and {name = v:upper(), code = v:upper()} or {name = v}
       elseif k == "tag" or k == "genre" then S.tag = v
-      elseif k == "lang" or k == "language" then S.lang = v:lower()
+      elseif k == "lang" or k == "language" then S.lang = lower(v)
       elseif (k == "min" or k == "kbps") and tonumber(v) then S.minbr = math.floor(tonumber(v))
       else words[#words + 1] = w end
     end
@@ -835,23 +848,26 @@ isekur.command("radio", USAGE, function(args, srv, target)
   elseif sub == "add" then
     local url, name = rest:match("^(%S+)%s*(.-)$")
     if not url or not url:match("^https?://") then return "Usage: /radio add <https address> [name]" end
-    name = name ~= "" and name or url:match("^https?://([^/]+)")
-    local list = mine()
-    if #list >= MAX_MINE then return "Mine is full (" .. MAX_MINE .. "): /radio del one first" end
-    list[#list + 1] = {name = (name:gsub("[\t\n]", " ")), url = url}
-    save_mine(list)
+    local host = url:match("^https?://([^/]+)")
+    if not host then return "Usage: /radio add <https address> [name]" end
+    name = name ~= "" and name or host
+    local r = keep({name = name, url = url})
+    if r == nil then return "Mine is full (" .. MAX_MINE .. "): /radio del one first" end
+    if not r then return "That address is in Mine already: /radio del it first to give it another name" end
     tell("Added: " .. name .. " (number " .. #stations() .. ")", true)
     refresh()
   elseif sub == "del" then
-    local n = find(rest)
-    local own = #recs()
-    if not n or n <= own then return "Only the stations you added can go: /radio list" end
-    local kept = {}
-    for i, s in ipairs(mine()) do if i + own ~= n then kept[#kept + 1] = s end end
-    save_mine(kept)
-    cur = 0
-    tell("Removed.", true)
-    refresh()
+    if rest == "" then return "Usage: /radio del <station>" end
+    local list, own = mine(), #recs()
+    local n = tonumber(rest)
+    local s = n and list[n - own]
+    for _, m in ipairs(list) do  -- by name only among yours: a recommended one may match it too
+      if not s and lower(m.name):find(lower(rest), 1, true) then s = m end
+    end
+    if not s then return "Only the stations you added can go: /radio list" end
+    local at = cur
+    del_mine(s)
+    if tab ~= T_MINE then cur = at; refresh() end
   else
     return "Usage: /radio " .. USAGE
   end
