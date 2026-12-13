@@ -41,13 +41,13 @@
  },
  {
   "name": "proxy",
-  "version": "1.0",
+  "version": "1.1",
   "api": 3,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Connects the networks you pick through a SOCKS4/SOCKS5 or HTTP proxy, or an SSH jump host; the others stay direct",
-  "sha256": "998c3d0570fea6bf2dbcfe94d7599cd8bf1924de32df3b06cf0ebf855495982b"
+  "sha256": "cac9795b14d70c9f432ffc833f9132f6f904bf89c1608390ed8cae4d0c9bdf72"
  },
  {
   "name": "push",
