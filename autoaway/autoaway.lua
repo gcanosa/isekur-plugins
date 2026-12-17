@@ -1,9 +1,10 @@
--- version: 1.7
+-- version: 1.8
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- autoaway: away when nobody is attached (no terminal, webchat or BNC client) or after `idle`
--- minutes without typing, clicking or scrolling, whichever comes first; back when you return.
--- Moving the mouse doesn't count unless `mouse` is on. A manual /away is left alone.
+-- minutes without typing, clicking or scrolling, whichever comes first. Back when you send a message
+-- or command (iSekur 0.6.1 and older: as soon as you return). Moving the mouse doesn't count unless
+-- `mouse` is on. A manual /away is left alone.
 -- With idle = 0 only the nobody-attached rule counts, after `grace` seconds (--daemon with no browser open).
 isekur.setting("idle", 0, "n", "minutes without typing, or with nothing attached; 0: only nothing attached, after grace")
 isekur.setting("grace", 0, "n", "with idle 0: seconds with nothing attached before away (0: at once)")
@@ -12,7 +13,7 @@ isekur.setting("message", "Not here right now", "n", "the away message others se
 isekur.setting("announce_away", false, "c", "say \"/me is away: <message>\" in your channels (many dislike it)")
 isekur.setting("announce_back", false, "c", "say \"/me is back\" in your channels when you return")
 
-local mine = {}  -- network -> true: we set that away
+local mine = {}  -- network -> we set that away: isekur.sent() then (true where there is none)
 
 local function announce(srv, key, text)
   for _, ch in ipairs(isekur.channels(srv)) do
@@ -23,6 +24,7 @@ end
 isekur.on("tick", function()
   local nobody = not isekur.attached()
   local gone = isekur.detached_for()  -- seconds since the last console or webchat left (0 while one is attached)
+  local sent = isekur.sent and isekur.sent()  -- nil: an older iSekur
   local live = {}
   for _, srv in ipairs(isekur.servers()) do
     live[srv] = true
@@ -32,11 +34,11 @@ isekur.on("tick", function()
     if isekur.opt("mouse", srv) and isekur.inactive then quiet = math.min(quiet, isekur.inactive()) end
     local want = isekur.opt("enabled", srv) and ((nobody and gone >= limit) or (idle > 0 and quiet >= idle * 60))
     if want and not isekur.away(srv) and not mine[srv] then
-      mine[srv] = true
+      mine[srv] = sent or true
       local msg = isekur.opt("message", srv)
       isekur.send(srv, "AWAY :" .. msg)
       announce(srv, "announce_away", "is away: " .. msg)
-    elseif not want and mine[srv] and isekur.away(srv) then
+    elseif not want and mine[srv] and isekur.away(srv) and (not sent or sent ~= mine[srv] or not isekur.opt("enabled", srv)) then
       mine[srv] = nil
       isekur.send(srv, "AWAY")
       announce(srv, "announce_back", "is back")

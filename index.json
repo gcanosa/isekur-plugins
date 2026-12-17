@@ -1,13 +1,13 @@
 [
  {
   "name": "autoaway",
-  "version": "1.7",
+  "version": "1.8",
   "api": 1,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
-  "description": "Away when you're idle or nobody is attached, back when you return; on or off per network, away and back announced per channel if you like",
-  "sha256": "56952e4e34310a6aab9adccb1ab5b867057f3459236dac5a72aaa153f5ae3774"
+  "description": "Away when you're idle or nobody is attached, back when you send something; on or off per network, away and back announced per channel if you like",
+  "sha256": "3f1751530e1b8682955b55d623a0b42db6e08e81080b2ef48fcb6f80d2684cf9"
  },
  {
   "name": "awaylog",
