@@ -1,4 +1,4 @@
--- version: 1.0
+-- version: 1.1
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- pasteguard: a paste of several lines into a channel or a query goes to a pastebin, and only its link is said, so
@@ -39,7 +39,7 @@ isekur.command("pasteguard", "send|retry", function(args, srv, tab)
   local k = (srv or "") .. "\t" .. tab
   local text = pending[k]
   if not text then return "No paste waiting in this tab" end
-  if args == "retry" then upload(srv, tab, text)
+  if args == "retry" then pending[k] = nil; upload(srv, tab, text)  -- a second retry or send meanwhile would post it twice
   elseif args == "send" then pending[k] = nil; isekur.say(srv, tab, text)
   else return "Usage: /pasteguard send (the lines as they are) or /pasteguard retry" end
 end)

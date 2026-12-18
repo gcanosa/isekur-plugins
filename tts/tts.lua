@@ -1,4 +1,4 @@
--- version: 1.2
+-- version: 1.3
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- tts: reads messages aloud: with this machine's speech engine (terminal), the browser's voice (webchat), or both.
@@ -38,9 +38,9 @@ isekur.setting("only", "all", "c", "which messages: all, or only the highlights 
 local PLAT = isekur.platform()
 local MAX_QUEUE = 20  -- lines waiting to be said; the newest are dropped past it
 
--- the voice macOS's say uses for a language (installed with the system's voices)
-local SAY_VOICE = {en = "Samantha", es = "Monica", fr = "Thomas", de = "Anna", it = "Alice", pt = "Luciana",
-                   ru = "Milena", ja = "Kyoko", zh = "Ting-Ting", nl = "Xander", sv = "Alva"}
+-- the voice macOS's say uses for a language (installed with the system's voices), spelled as say -v '?' does: an unknown name is read in the English voice, with no error
+local SAY_VOICE = {en = "Samantha", es = "Mónica", fr = "Thomas", de = "Anna", it = "Alice", pt = "Luciana",
+                   ru = "Milena", ja = "Kyoko", zh = "Tingting", nl = "Xander", sv = "Alva"}
 
 -- the engine's argv for text: its voice (or the language's), and the text on stdin or as the last argument
 local function argv_for(e, text, voice, lang)

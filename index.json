@@ -11,13 +11,13 @@
  },
  {
   "name": "awaylog",
-  "version": "1.4",
+  "version": "1.5",
   "api": 1,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Your highlights and private messages while you were away or detached, summed up in each network's console when you come back",
-  "sha256": "fddaaf7d9640b406badd9d28e1fbd5b6785b66ca9f932e66772d6b9dcd628ee5"
+  "sha256": "bc33508ad1b416d7e67da13bc7386b83c12222f5a77ade95d43275610d33e3e5"
  },
  {
   "name": "preview",
@@ -91,13 +91,13 @@
  },
  {
   "name": "pasteguard",
-  "version": "1.0",
+  "version": "1.1",
   "api": 4,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A paste of several lines into a channel or query becomes a pastebin link (paste.rs by default), so you don't flood",
-  "sha256": "7b52b13626bf7bf9d9e63335be32ac761678e0cca7fd278ab5afb80ca7078d7f"
+  "sha256": "dd0a3d407cd7bd8071b1bff7f12ac19423a5f89dfc5fb478ff952939585c97a5"
  },
  {
   "name": "screensaver",
@@ -111,23 +111,23 @@
  },
  {
   "name": "autosort",
-  "version": "1.1",
+  "version": "1.2",
   "api": 6,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Keeps the tabs grouped by network, each network's status tab first, then its channels and queries by name",
-  "sha256": "1276a325be92cebb2714acc963cd59d5494de3fb18e16316e08a8e73848e17be"
+  "sha256": "0bffd1a940df4f4c069d74738c2b0eefd19da741a943bf049d2c971f6e7514dc"
  },
  {
   "name": "tts",
-  "version": "1.2",
+  "version": "1.3",
   "api": 7,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "Reads messages aloud: with this machine's speech engine (say on macOS; speech-dispatcher, espeak-ng, flite or festival on Linux and BSD), in the webchat's browser voice, or both; /tts engines shows which engines this system has",
-  "sha256": "7efb7e88790700c572397e4dcfd185572b2f59402cc8b66dc11f3c6e7b248a0b"
+  "sha256": "5e3221865b1cb6bed27e7b8f4f0a924452ef74d4626ca1c40eca9a61285dc126"
  },
  {
   "name": "lolcat",

@@ -1,10 +1,10 @@
--- version: 1.4
+-- version: 1.5
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- awaylog: while you're away (or nothing is attached), it keeps your highlights and private messages.
 -- When you're back, a summary in each network's console: "While you were away (2h13m): 3 mentions in #isekur,
 -- 2 PMs from bob", then the lines, and one line in the tab you're on pointing there.
--- /awaylog shows the last one again in the tab you're on, /awaylog clear forgets it.
+-- /awaylog shows the last one again in the tab you're on, /awaylog clear forgets it, and what came so far while you're still away.
 isekur.setting("show", 10, "g", "lines in the summary when you're back (the rest: /awaylog)")
 isekur.setting("keep", 200, "g", "lines kept at most while you're away")
 isekur.setting("detached", true, "g", "also while nothing is attached (--daemon, browser closed), not only while away")
@@ -96,7 +96,7 @@ isekur.on("tick", function()
 end)
 
 isekur.command("awaylog", "[clear]", function(args, srv, target)
-  if args == "clear" then last = {}; isekur.print(srv, target, "awaylog: forgotten"); return end
+  if args == "clear" then last, log = {}, {}; isekur.print(srv, target, "awaylog: forgotten"); return end
   if args ~= "" then return "Usage: /awaylog [clear]" end
   if #log > 0 then show(log, gone_at or log[1].t, isekur.time(), #log, srv, target, true); return end  -- still away: what came so far
   if #last == 0 then isekur.print(srv, target, "awaylog: nothing came while you were away"); return end
