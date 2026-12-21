@@ -208,5 +208,15 @@
   "official": true,
   "description": "/sysinfo shows this machine on one line: host, system, CPU, uptime, load, memory, disk and battery; pick the parts you want, or send the line to the channel you're in",
   "sha256": "6ad94545d51493c2b09312dfdd5861b3e5446eecff06b80dd5665de11b2a79bc"
+ },
+ {
+  "name": "highmon",
+  "version": "1.0",
+  "api": 20,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "A tab with every highlight from every network in one place: mentions, replies to you, private messages, kicks of you and invites, each with where it happened; /highmon goes to it",
+  "sha256": "386bb2a11b90067fdb9059bf78235eac1243894a011669c2f0ea3d148836c1f7"
  }
 ]
