@@ -78,7 +78,7 @@ query nick) are set when the event has them.
 | event | fields |
 |---|---|
 | `message` | `nick`, `text`, `self`, `hilight`, `notice`, `action`, `id` (for `isekur.embed`), `opened` (a private message that opens a new query tab). Return `true` to hide the line (and close the tab it opened). Your own lines only arrive when the server has echo-message |
-| `highlight` | `nick`, `text` (as shown), `notice`, `action`, `private` (a private message; `target` is the nick): a line that highlights you was just shown. Unlike `message`'s `hilight`, a reply to you counts and a line some plugin hid doesn't come. API 20 |
+| `highlight` | `nick`, `text` (as shown), `notice`, `action`, `private` (a private message; `target` is the nick): a line that highlights you was just shown, or `/notify` saw someone come online (no `target`, an empty `nick`). Unlike `message`'s `hilight`, a reply to you counts and a line some plugin hid doesn't come. Return `true` when you showed it somewhere: iSekur then doesn't copy it to its first tab (`hilight_window`). API 20 |
 | `invite` | `nick`, `channel`: someone invites you to a channel (no target). API 20 |
 | `join` | `nick`, `host`, `self` |
 | `part` | `nick`, `reason`, `self`, `kick`, `by` (who kicked) |

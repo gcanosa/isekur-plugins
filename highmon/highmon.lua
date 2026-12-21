@@ -1,11 +1,13 @@
--- version: 1.0
+-- version: 1.1
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- highmon: a tab, *highmon, with every highlight from every network in one place, after WeeChat's highmon script:
--- mentions, replies to you and private messages as they come, kicks of you and invites, each with where it happened.
+-- mentions, replies to you and private messages as they come, /notify's "is online", kicks of you and invites, each with where it happened.
+-- What it shows isn't copied to the CMD tab (`cmd` on: it is); what it doesn't, or with the plugin off, is, as always.
 -- /highmon goes to it. Closed, it comes back with the next one. Not in a channel or network: /plugin disable highmon net/#chan
 isekur.setting("private", true, "n", "private messages too (off: only what mentions you)")
 isekur.setting("notices", true, "n", "notices that mention you too")
+isekur.setting("cmd", false, "n", "also copy them to the CMD tab, as without this plugin (if hilight_window is on)")
 isekur.setting("events", true, "n", "kicks of you and invites too")
 
 local topic = "Highlights from every network · /highmon comes here · /clear empties it"
@@ -19,7 +21,9 @@ end
 isekur.on("highlight", function(e)
   if e.private and not isekur.opt("private", e.srv) then return end
   if e.notice and not isekur.opt("notices", e.srv) then return end
-  line(e.srv .. (e.private and " private" or "/" .. e.target), {nick = e.nick, text = e.text, action = e.action, notice = e.notice})
+  local where = e.private and " private" or e.target and "/" .. e.target or ""  -- no target: /notify's "bob is online"
+  line(e.srv .. where, {nick = e.nick, text = e.text, action = e.action, notice = e.notice})
+  return not isekur.opt("cmd", e.srv)  -- true: ours, no copy in the CMD tab
 end)
 
 isekur.on("part", function(e)
