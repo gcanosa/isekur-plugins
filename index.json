@@ -221,12 +221,12 @@
  },
  {
   "name": "popup",
-  "version": "1.0",
+  "version": "1.1",
   "api": 21,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A popup when someone mentions you, replies to you or writes to you in private: your desktop's notification, a box inside iSekur, or both; /popup test",
-  "sha256": "edfb3e3e1660767673fa1dfb0ef5a47b9c45be821d198284baa2ed3d45868c6d"
+  "sha256": "eb404593a77bc9cfc14d433159b7c3dfa2bdc86712c2f15d1490881690f5a993"
  }
 ]

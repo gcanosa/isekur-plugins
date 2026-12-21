@@ -1,9 +1,9 @@
--- version: 1.0
+-- version: 1.1
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- popup: a popup when someone mentions you, replies to you or writes to you in private: your desktop's own notification
 -- (`desktop`, on), a box inside iSekur (`box`, off), or both. Not for the tab you're using at that moment (`here` on: also).
--- /popup test shows one. A channel or network without them: /plugin disable popup net/#chan
+-- Most terminals show no notification while their own window has the focus: /popup test waits 5 seconds, to switch to another. A channel or network without them: /plugin disable popup net/#chan
 isekur.setting("desktop", true, "g", "your desktop's notification, sent through the terminal you're attached from")
 isekur.setting("box", false, "g", "a box inside iSekur, in the terminal and the webchat: a click on it goes to the tab")
 isekur.setting("secs", 8, "g", "seconds the box stays (1 to 60)")
@@ -39,10 +39,22 @@ isekur.on("highlight", function(e)
   end  -- nothing returned: highmon and the CMD tab still get it
 end)
 
+local test_at  -- when /popup test's desktop one goes out
 isekur.command("popup", "test", function(args, srv, target)
   if args ~= "test" then return "Usage: /popup test (its settings: /plugin set popup)" end
   if not isekur.opt("desktop") and not isekur.opt("box") then return "desktop and box are both off: /plugin set popup desktop on" end
-  if not popup{title = "iSekur", text = "popup works", srv = srv, target = target} then
+  local box = isekur.opt("box") and isekur.popup{title = "iSekur", text = "popup works", srv = srv, target = target, desktop = false, box = true, secs = isekur.opt("secs")}
+  if isekur.opt("desktop") and isekur.attached() then
+    test_at = isekur.time() + 5
+    isekur.print(srv, target, "popup: the desktop's comes in 5 seconds: switch to another window now, most terminals show none while they have the focus", true)
+  elseif not box then
     return "nowhere to show it: the desktop's needs a terminal attached (the webchat has its own, the bell button)"
+  end
+end)
+
+isekur.on("tick", function()
+  if test_at and isekur.time() >= test_at then
+    test_at = nil
+    isekur.popup{title = "iSekur", text = "popup works"}
   end
 end)
