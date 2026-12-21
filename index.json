@@ -60,16 +60,6 @@
   "sha256": "4970e3568f1e0a8df5d8192aec8538e1f77295a84e2f7f4e2a0f90d4738bb405"
  },
  {
-  "name": "keepnick",
-  "version": "1.0",
-  "api": 4,
-  "author": "Gerardo Canosa",
-  "contact": "gera.canosa@gmail.com",
-  "official": true,
-  "description": "Takes your nick back once it's free: when its holder leaves, or by asking the server every 30 seconds",
-  "sha256": "c9ac486ed839b04f8dc7ee9713ce0f9d0868e6c1a1a87d09dd71b4a43f98d648"
- },
- {
   "name": "remind",
   "version": "1.0",
   "api": 1,
