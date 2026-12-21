@@ -218,5 +218,15 @@
   "official": true,
   "description": "A tab with every highlight from every network in one place: mentions, replies to you, private messages, kicks of you and invites, each with where it happened; /highmon goes to it",
   "sha256": "cecea72b7458073fbfe62a5a6a1df05a13d5df4571268b65fce308154b3d753d"
+ },
+ {
+  "name": "popup",
+  "version": "1.0",
+  "api": 21,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "A popup when someone mentions you, replies to you or writes to you in private: your desktop's notification, a box inside iSekur, or both; /popup test",
+  "sha256": "edfb3e3e1660767673fa1dfb0ef5a47b9c45be821d198284baa2ed3d45868c6d"
  }
 ]
