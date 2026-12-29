@@ -228,5 +228,15 @@
   "official": true,
   "description": "A popup when someone mentions you, replies to you or writes to you in private: your desktop's notification, a box inside iSekur, or both; /popup test",
   "sha256": "eb404593a77bc9cfc14d433159b7c3dfa2bdc86712c2f15d1490881690f5a993"
+ },
+ {
+  "name": "urls",
+  "version": "1.0",
+  "api": 22,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "A tab with every link people post on every network: when, who, the network and channel, and a number, kept over restarts; /urls goes to it, /urls keep 12 keeps link 12 for good",
+  "sha256": "f062ddb342552efc5577486f2a4aaf6acf5cff65d9e5c96379371c3c42a4f1f6"
  }
 ]
