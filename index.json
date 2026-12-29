@@ -21,13 +21,13 @@
  },
  {
   "name": "preview",
-  "version": "1.5",
+  "version": "1.6",
   "api": 2,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A preview under links people post: in the webchat the page's title, description and picture, the picture itself for image links and a player for audio and video links; in the terminal the title and description as text",
-  "sha256": "76271c37480c5e0f828de0addf986404da9eed813fa013d4c74dca2c8f5d5fce"
+  "sha256": "670aa1288b54e00ec4093eeb0a33a210ae75a688ebc955d81600d0627612cdf2"
  },
  {
   "name": "seen",
@@ -231,12 +231,22 @@
  },
  {
   "name": "urls",
+  "version": "1.1",
+  "api": 22,
+  "author": "Gerardo Canosa",
+  "contact": "gera.canosa@gmail.com",
+  "official": true,
+  "description": "A tab with every link people post on every network: when, who, the network and channel, and a number, kept over restarts; /urls goes to it, /urls list goes through them: open, read, keep, delete, copy",
+  "sha256": "95c27948324432089cfdc1bf0d061a82241162ab4b4475dee74ad110cd3a5a12"
+ },
+ {
+  "name": "triggers",
   "version": "1.0",
   "api": 22,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
-  "description": "A tab with every link people post on every network: when, who, the network and channel, and a number, kept over restarts; /urls goes to it, /urls keep 12 keeps link 12 for good",
-  "sha256": "f062ddb342552efc5577486f2a4aaf6acf5cff65d9e5c96379371c3c42a4f1f6"
+  "description": "Rules of your own, what people say and what to do then: highlight the line, hide it, answer or run a /command; /trigger add release -> highlight, /trigger lists and edits them",
+  "sha256": "08676a2df7b5090e3088e3acd80a864dbfa490cb5f671cca7bb624fd79524233"
  }
 ]

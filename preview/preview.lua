@@ -1,4 +1,4 @@
--- version: 1.5
+-- version: 1.6
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- preview: in the webchat, a small preview under links people post. A card with the page's title, description and
@@ -12,6 +12,7 @@ isekur.setting("media", true, "c", "a player for audio and video links (nothing 
 isekur.setting("max", 3, "c", "previews per message at most")
 isekur.setting("terminal", true, "c", "show the link cards in the terminal too, as text")
 isekur.setting("size", "small", "c", "how big pictures and players are: small, medium or large")
+isekur.setting("urls", false, "g", "in *urls too, the urls plugin's tab: its links show the preview they got where they were posted")
 isekur.setting("ignore", "", "g", "domains never previewed, separated by spaces (their sub-domains too)")
 
 local AUDIO = {mp3 = 1, ogg = 1, oga = 1, opus = 1, wav = 1, m4a = 1, aac = 1, flac = 1}
@@ -159,11 +160,49 @@ isekur.on("tick", function()
   end
 end)
 
-local function put(srv, target, id, em)  -- every preview carries the size it's shown at
+-- a table of the last n keys, and what sets one
+local function last(n)
+  local t, order = {}, {}
+  return t, function(k, v)
+    if t[k] == nil then
+      order[#order + 1] = k
+      if #order > n then t[table.remove(order, 1)] = nil end
+    end
+    t[k] = v
+  end
+end
+
+-- *urls (the setting "urls"): a line there shows the preview its message got, so nothing is fetched twice and a channel without
+-- previews has none there either. By link: the previews made, for when the tab is drawn again, and the lines that wait for theirs
+local made, keep = last(500)
+local lines, wait = last(100)
+isekur.on("tab", function(e)
+  if e.target ~= "*urls" or e.nick == "" then return end  -- no nick: the plugin's own words
+  if not isekur.opt("urls") then
+    if not isekur.store_get("told") then  -- both plugins are here: said once, ever
+      isekur.store_set("told", 1)
+      isekur.print(nil, nil, "*urls can show its links' previews too: /plugin set preview urls on", true)
+    end
+    return
+  end
+  local list = urls(e.text)
+  local u = list[#list]  -- its line ends with the link
+  if not u then return end
+  if made[u] then isekur.embed(nil, "*urls", e.id, made[u]) return end
+  local ids = lines[u] or {}
+  ids[#ids + 1] = e.id
+  wait(u, ids)
+end)
+
+local function put(srv, target, id, em, u)  -- every preview carries the size it's shown at. u: the link, as posted
   local size = isekur.opt("size", srv, target):lower()
   em.size = (size == "medium" or size == "large") and size or "small"
   if not isekur.opt("terminal", srv, target) then em.term = false end
-  return isekur.embed(srv, target, id, em)
+  isekur.embed(srv, target, id, em)
+  if not isekur.opt("urls") then return end
+  keep(u, em)
+  for _, line in ipairs(lines[u] or {}) do isekur.embed(nil, "*urls", line, em) end
+  wait(u, {})
 end
 
 isekur.on("message", function(e)
@@ -177,7 +216,7 @@ isekur.on("message", function(e)
       local kind = AUDIO[x] and "audio" or VIDEO[x] and "video" or IMAGE[x] and "image"
       if kind then
         local em = isekur.opt(kind == "image" and "images" or "media", srv, target) and {type = kind, url = u}
-        if em then put(srv, target, e.id, em) n = n + 1 end
+        if em then put(srv, target, e.id, em, u) n = n + 1 end
       elseif isekur.opt("links", srv, target) and u:match("^https://") and oembed(u) then
         n = n + 1
         fetch(oembed(u), function(r)
@@ -185,7 +224,7 @@ isekur.on("message", function(e)
           if not title then return end
           local img = isekur.opt("images", srv, target) and jstr(r.body, "thumbnail_url")
           put(srv, target, e.id, {type = "link", url = u, title = title, desc = clean(jstr(r.body, "author_name"), 80),
-                                           site = clean(jstr(r.body, "provider_name"), 60), image = img and absolute(img, u)})
+                                           site = clean(jstr(r.body, "provider_name"), 60), image = img and absolute(img, u)}, u)
         end)
       elseif isekur.opt("links", srv, target) and u:match("^https://") then
         n = n + 1
@@ -201,7 +240,7 @@ isekur.on("message", function(e)
           elseif t:match("^audio/") or t:match("^video/") then
             em = isekur.opt("media", srv, target) and {type = t:match("^(%a+)/"), url = at}
           end
-          if em then put(srv, target, e.id, em) end
+          if em then put(srv, target, e.id, em, u) end
         end
         fetch(u, got)
       end
