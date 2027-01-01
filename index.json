@@ -211,13 +211,13 @@
  },
  {
   "name": "highmon",
-  "version": "1.2",
+  "version": "1.3",
   "api": 21,
   "author": "Gerardo Canosa",
   "contact": "gera.canosa@gmail.com",
   "official": true,
   "description": "A tab with every highlight from every network in one place: mentions, replies to you, private messages, kicks of you and invites, each with where it happened, kept over restarts and crashes; /highmon goes to it",
-  "sha256": "0eba6dcaff573b45369bdcbcf80b6950c7e72feffe80136bd1bc316f7154ceeb"
+  "sha256": "0f37cc8310dbcdd7df546bad5b8490ad551ca19ad7a61a590420f8ef347c26ec"
  },
  {
   "name": "popup",

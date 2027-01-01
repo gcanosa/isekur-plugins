@@ -1,4 +1,4 @@
--- version: 1.2
+-- version: 1.3
 -- author: Gerardo Canosa
 -- contact: gera.canosa@gmail.com
 -- highmon: a tab, *highmon, with every highlight from every network in one place, after WeeChat's highmon script:
@@ -76,8 +76,8 @@ end)
 isekur.on("highlight", function(e)
   if e.private and not isekur.opt("private", e.srv) then return end
   if e.notice and not isekur.opt("notices", e.srv) then return end
-  local where = e.private and " private" or e.target and "/" .. e.target or ""  -- no target: /notify's "bob is online"
-  line(e.srv .. where, {nick = e.nick, text = e.text, action = e.action, notice = e.notice},
+  local tab = e.private and e.nick or e.target  -- none: /notify's "bob is online". Up to 0.6.3 a private notice's target is the tab it is in
+  line(e.srv .. (tab and "/" .. tab or ""), {nick = e.nick, text = e.text, action = e.action, notice = e.notice},
        e.saved == false)  -- a network with log and keep_history off: nothing of it on disk
   return not isekur.opt("cmd", e.srv)  -- true: ours, no copy in the CMD tab
 end)
